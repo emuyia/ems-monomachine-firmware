@@ -1,3 +1,194 @@
+## 26C31 dev
+
+**From this version on, only the Monomachine MKII with +Drive is supported.** I do not have access to a MKI model, so I can't promise features will work on it.
+
+### Changelog
+
+#### SONG MODE
+
+- Added new SONG row type BRIDGE, which continues into another SONG without a gap in playback. In EDIT SONG, select END on the last row and turn LEV down to change it to BRIDGE, or up to change it back
+  - SONG field is the SONG to continue with. It starts from its first row
+  - SNAP field is the snapshot that SONG is in. `---` is the loaded snapshot. A number is another snapshot, whose patterns and kits are loaded from the +Drive in the background while the current SONG keeps playing
+  - Bridges only play once they are armed. Open the SONG menu (KIT in SONG mode), then FUNC + YES arms them and FUNC + NO disarms them. The SONG LED flashes in time with the tempo while they are armed. They are disarmed at start-up and when a snapshot is loaded
+  - Until a bridge is armed and ready, the row before it repeats, so playback never stops at a bridge
+  - **Save your work to a snapshot before using a bridge to another snapshot.** The patterns and kits it loads overwrite those in the working memory from A01 and kit 001 upwards, apart from the ones playing. The loaded snapshot number does not change, so saving afterwards writes them into that snapshot
+  - The GLOBALs, DigiPro waves, BBOX bank and MMS bank of the loaded snapshot stay in use
+  - Unsaved changes to the SONG being left are discarded at every bridge
+  - Bridges to another snapshot need the internal clock, and do not play in POLY mode or during a SysEx transfer. The row before them repeats and BRIDGE ERR is shown. Bridges within the loaded snapshot do not have these limits
+- Improved the speed of opening the main SONG screen. EDIT SONG now stays responsive during playback at fast tempos
+- Scrolling through SONG rows with FUNC + LEV now keeps up with fast turns
+- Fixed the first step of a SONG playing twice after PLAY when TRANSPORT or MIDI CLOCK was off in GLOBAL > CONTROL > CONTROL OUT2. If the first row had an OFS, a wrong step played first
+- Fixed SONG rows of five or more steps ending three steps early when the next row's OFS was at or after the end of the row. This only happened with TRANSPORT, MIDI CLOCK and PRG CHANGE on in CONTROL OUT2
+- Fixed a short pause between MIDI Start and the first MIDI clock when starting a SONG
+- Fixed SONG rows occasionally playing a wrong step range, or sending a wrong program change, when edited just as they were about to play
+- Fixed program changes not being sent again after a SONG row was edited or another SONG was loaded
+- Fixed CLEAR and UNDO of a SONG that is not loaded ignoring its PRG OVERRIDE values
+- Fixed SONG row cloning showing ROW CLONED when there was no free program for the new row. It now shows NO FREE PRG
+- Fixed empty pattern insertion always showing INSERT FAILED, and SONG row cloning not recognising empty patterns
+- Fixed stock bug where closing SONG mode with the MUTES or TRANSPOSES window of EDIT SONG open could corrupt the display or cause a crash
+
+#### MACHINEDRUM LINK
+
+- BRIDGE rows can also load a snapshot on a connected Machinedrum at the same moment, chosen with the second value after SNAP. Requires supported firmware on the Machinedrum, connected in both directions (MIDI OUT and MIDI IN)
+  - `---` leaves the Machinedrum's snapshot as it is, `FLW` loads the same number as on the Monomachine, `NAM` loads the snapshot with the same name, and a number loads that snapshot. `FLW` and `NAM` are only available when the bridge leads to another snapshot on the Monomachine
+  - If the Machinedrum cannot load the snapshot, the screen shows the reason (e.g. MD NO SNAPSHOT, MD NO SPACE or MD BUSY). The Monomachine asks again each time the row before the bridge repeats
+  - If a Machinedrum that was connected stops answering, a prompt appears while the row repeats. YES tries again, also after the Machinedrum has been switched off and on. NO continues without it. If no Machinedrum has answered since start-up, the Monomachine continues alone without a prompt
+- The Machinedrum is now told the first row of a SONG before playback starts, so its first step is no longer late when it has to change pattern. This requires matching firmware on the Machinedrum. With TRANSPORT, MIDI CLOCK and PRG CHANGE all on in GLOBAL > CONTROL > CONTROL OUT2, SONGs therefore start 40 ms after pressing PLAY
+- Fixed the Machinedrum missing SONG rows, or following them late, when MIDI OUT was busy, when a row was chosen or edited in the last steps before it played, or when the first row was only two steps long
+- Fixed the Machinedrum starting the current SONG row again when a paused SONG was continued with PLAY. It now continues from the same step as the Monomachine
+- Fixed the Monomachine ignoring every further row of another machine's SONG it was following, until the next START, if it had missed a single MIDI clock
+- Fixed a Monomachine following another Monomachine's SONG changing rows two steps too early, and leaving out some rows of 2 to 4 steps
+
+#### CUSTOM MACHINES
+
+- Added custom machines (MMS). These are extra synthesis machines that are loaded over SysEx and appear in EDIT KIT beside the built-in ones
+  - The Machinedrum's custom machines (MDS) use a different format. The two are not interchangeable
+- Custom machines are kept on the +Drive in 128 banks of 48 slots. Each snapshot remembers its own bank, as it does its BBOX bank
+- Added GLOBAL > FILE > MMS MANAGER to receive, send, rename, erase, copy and paste the machines in a bank. INFO shows a machine's details, and SNDALL sends the whole bank
+  - The BANK column selects the bank that is shown. Any bank can be edited, not only the loaded one
+  - If a machine cannot be received, the screen shows why, for example DATA LOST, BANK LOCKED or DSP MEM FULL
+- Added GLOBAL > FILE > MMS BANKS to load, create, rename, clear, copy, paste and lock banks. The NONE row above bank 001 unloads custom machines altogether
+- MEMORY in MMS BANKS makes room for more or larger custom machines by switching off groups of built-in machines: DDRW/DENS, BBOX/SBOX, WAVE, VO-6, SID, FX, FM+ and SWAVE. The choice is stored with the bank and applies while that bank is loaded
+  - Machines that are switched off are hidden in EDIT KIT. Tracks that use them are silent, and kits are not changed
+  - DigiPro waves cannot be received while DDRW/DENS is off
+- MMS MANAGER and MMS BANKS can only be used while the sequencer is stopped
+- FORMAT DRIVE also erases the MMS banks
+
+#### MACHINE CHANGES
+
+- Added new machine GND>VOICE, which lends its voice to the track before it. For example, GND>SIN on track 1 with GND>VOICE on tracks 2 and 3 plays three-note chords from track 1 ([#39](../../discussions/39))
+  - Several GND>VOICE tracks in a row combine, for up to six voices. They follow the sound, parameter locks, level and MIDI CCs of the track they belong to, and their own pages and trigs currently have no effect
+- Fixed stock bug where the Monomachine could freeze, or lose its sound until it was switched off and on, during playback of some demanding kits
+- Fixed OSC RESET having no effect on SID and SWAVE>ENS
+- Fixed SBOX cutting out or jumping when LOOP was changed from PING to OFF or WRAP during playback
+- Fixed SBOX sometimes playing a sample chosen by the note, at the wrong pitch, instead of the one selected with SAMP. This could happen on any trig, seemingly at random
+- Fixed SBOX playing the previous sample when SAMP was turned up to some values (e.g. 16 or 32), and END and LPOS stopping just short of the end of the sample when turned up to 127
+- Fixed BBOX occasionally ignoring STRT set to LEGACY in GLOBAL > AUDIO > BEHAVIOUR for a single trig
+
+#### +DRIVE & SNAPSHOTS
+
+- Fixed stock bug where quick snapshot selection saved over a locked snapshot when QUICK MODE was set to CHANGE
+- Fixed stock bug where FACTORY RESET, or loading a snapshot, could save over an existing snapshot if the +Drive had not been read correctly
+- Fixed DigiPro waves and DigiBank names possibly being damaged at start-up when a BBOX bank was loaded at the same time
+
+#### KIT & TRACK WORKFLOW
+
+- Changed track swapping. Before, there was one way to swap tracks (in EDIT KIT), which moved a track's machine together with its melody in every pattern using that kit. There are now three, depending on what you want to move:
+  - **Machine only:** press FUNC + LEFT / RIGHT in EDIT KIT
+  - **Melody only:** in PATTERN mode, hold the selected TRACK and press UP / DOWN
+  - **Whole track:** in PATTERN mode, hold the selected TRACK, then FUNC, and press UP / DOWN. The melody, sound, mute state and corresponding SONG mute data all move
+  - All three also work in MIDI mode. The synth and MIDI track of the same number always move together, as they share their LFOs
+- Added PRUNE LOCKS to the super CLEAR menu (FUNC + hold CLEAR). It removes parameter locks, ARP locks, microtiming and conditions that are redundant, which frees up space for other locks. With REC on, it acts on the selected track, otherwise on all tracks. Note that it cannot be undone
+- Kits now load faster on pattern changes
+- Fixed stock bug where UNDO after CLEAR MACHINE replaced the track's ASSIGN, key tracking and TRIG settings with older ones
+- Fixed stock bug where UNDO TRACK could corrupt the display or freeze the menus when TRACK SETUP was open
+- Fixed a refused paste between a synth and a MIDI track still pasting conditions, length, speed and microtiming
+- Fixed track swapping sometimes changing the OFS, LEN or PRG OVERRIDE values of SONGs made with stock firmware, and disturbing the swing of tracks 1 and 2 during playback
+- Fixed UNDO after pasting leaving conditions, length and speed as pasted if another pattern had been received over SysEx in between
+
+#### ARPEGGIATOR
+
+- Added reload of the ARP panel (PARAM PAGE UP or PARAM PAGE DOWN + TEMPO), which returns the track's ARP parameters to those the pattern was loaded with. Add FUNC to do the same for the ARP panel for all tracks
+- CONTROL ALL in the ARP panel now changes all twelve tracks, synth and MIDI
+- ARP trigs with an OFFS value now blink, and are only switched on or off with a short press, so a trig can be held to look at its OFFS
+- Fixed new parameter locks and PASTE TRACK being refused after CLEAR PATTERN in a pattern that had ARP locks
+- Fixed ARP locks being lost or left behind after UNDO TRACK, page CLEAR / PASTE, and TRIG + CLEAR
+- Fixed steps with only ARP locks no longer blinking after a parameter button was pressed, losing their trigless trig in step recording, and keeping it after their last lock was cleared
+- Fixed ARP encoders jumping after a lock had been refused because the pattern's locks were full
+- Fixed stock bug where the light that runs along the trig keys in the ARP panel also followed the arpeggiator of the other side's track with the same number, such as MIDI track 1 while synth track 1 was open, and so could run at the wrong speed
+
+#### TRIG CONDITIONS & MICROTIMING
+
+- Halving the melody duration no longer refuses dense rhythms. Trigs that end up at the same position are merged
+- Fixed a trig with -1 or +7 microtiming, or a swung trig on a track at 1/2x or 3/4x, making all other tracks play slightly early from then on
+- Fixed microtimed trigs at pattern changes: a +7 trig on the last step was not played, and an early trig belonging to the next step of the old pattern was played although the pattern had changed
+- Fixed conditions counting incorrectly on tracks with a length of one step
+- Fixed conditions changing after PASTE NOTE and UNDO NOTE, and PASTE TRACK filling up the pattern's conditions unnecessarily
+- Fixed a trig's own condition being lost after undo, paste or shift when it was the same as the TRACK CONDITION
+- Fixed old microtiming being pasted onto newly copied trigs in rare cases
+- Fixed conditions occasionally not restarting on a pattern change, or staying those of the old pattern after receiving a pattern over SysEx
+- Fixed damage from switching off during a save: CLEAR PATTERN now also clears damaged microtiming, and an interrupted first start after updating from 26510 or 26512 no longer puts wrong conditions on trigs
+
+#### SEQUENCER / PARAMETER PAGES
+
+- Demanding patterns now keep their tempo and timing at up to 300 BPM in far more cases. If a pattern is still too demanding, the display slows down and LFOs update less often before the tempo is finally affected
+- Added reload of the current parameter page for all tracks (PARAM PAGE UP or PARAM PAGE DOWN + FUNC + TEMPO)
+- Reloading a parameter page no longer shows a message, and leaves the SYNTHESIS page alone if the track's machine has changed since the kit was saved
+- TRACK LED BLINK set to TRIG or BOTH now also shows trig activity in MUTE MODE, and no longer blinks for trigless trigs
+- Page transposition, and copy and paste of pages and trigs, now accept chords that contain the same note twice
+- Moved the LFO indicators beside the parameters slightly, for better readability
+- Fixed stock bug where deleting a note from some chords damaged other notes of the pattern
+- Fixed a second page CLEAR or PASTE bringing back older values after the page, or the TRACK SETUP settings, had been changed in between, and page CLEAR on trigs acting as UNDO
+- Fixed SWING drifting on tracks with their own length when WRAP AFTER was above 64 or INF
+- Fixed tracks with their own length losing their position after more than two hours of playback, or showing the wrong step while stopped
+- Fixed WRAP AFTER and CHAIN AFTER using the wrong duration for one-step tracks with their own speed
+- Fixed TRACK SETUP: UNDO after selecting another track left the pasted speed playing, a track could briefly fall back to 1x after paste, undo or clear, and LEV could step the wrong way after using UP / DOWN or a TRIG
+- Fixed recording on MIDI tracks using the length and speed of the synth track with the same number
+- Fixed MULTI MAP keys ignoring LEN, and only using OFS for the first pass
+- Fixed the PAGE LEDs not following the selected track or a pattern received over SysEx while stopped, the TRIG LEDs keeping the track length after switching to PTTRN SETUP, and the SWING view lighting steps past the end of the track
+- Fixed the LEV value staying on the screen after a window was opened over it, or after switching to the MIDI tracks
+
+#### BBOX
+
+- BBOX MANAGER can now be browsed while the sequencer is playing. Transfers and edits still require it to be stopped ([#82](../../issues/82))
+- Snapshots without a BBOX bank of their own now load the STOCK bank, instead of keeping the one that was loaded before
+- Improved the reliability of sample transfers: damaged packets are requested again, the Monomachine waits when the other device asks it to, 96 kHz samples are always recognised, and a transfer that cannot continue is cancelled with a message ([#82](../../issues/82))
+- COMPRESS BBOX SEND is now changed with LEFT / RIGHT only. Turning LEV could switch it by accident
+- Fixed LEV moving erratically in BBOX MANAGER ([#82](../../issues/82))
+- Fixed pressing PLAY while receiving samples blocking MIDI input until STOP was pressed
+- Fixed snapshots still naming the loaded BBOX bank after it was erased, which showed MISSING at the next start
+- Fixed FORMAT DRIVE not erasing the BBOX banks, without a message, in rare cases
+- Fixed several naming issues: RENAME refusing to open or starting from the wrong character, and a name entered in another menu possibly renaming the BBOX bank instead
+- Fixed several display issues: the snapshot browser not updating its BBOX name, BBOX BANKS staying at WAITING, and quick selection staying open without a message when LEFT / RIGHT was pressed while a bank was loading
+- Fixed a freeze when loading a BBOX bank after receiving an odd number of DigiPro waves
+- Fixed possible clicks while a BBOX bank was loading, and a rare case of a damaged or silent bank after a failed load or a refused ERASE
+
+#### MIDI / GLOBAL
+
+- Added OUT DELAY in GLOBAL > CONTROL > CONTROL OUT2, from -100 to +100 ms. Below 0, MIDI clock is sent ahead of the Monomachine's own sound, for connected devices that respond late. Above 0, MIDI clock and the sequencer's MIDI notes are delayed
+- Added TRIG KEYS in GLOBAL > AUDIO > BEHAVIOUR. SCALED (default) gives every trig key its own note in the scale, as in 26B09. LEGACY repeats corrected notes as in earlier versions, which keeps the root on the same keys
+- GLOBAL > FILE is now a single scrolling list
+- MIDI clock is now steadier during busy patterns
+- Fixed stock bug where connected devices could run one MIDI clock ahead after PLAY
+- Fixed stock bug where connected devices could end up ahead of the Monomachine after a pause: occasionally by one MIDI clock, and by several if a SysEx dump was being sent at the time
+- Fixed stock bug where parameter encoders jumped back to their old value after a value had been received over MIDI (CC or NRPN), and the display sometimes did not show the last value received
+- Fixed copy, paste, clear and undo of a GLOBAL leaving out the settings added by this firmware
+- Fixed stock bug where a GLOBAL that was pasted, cleared, undone or received over SysEx only took effect after selecting it again
+- Fixed stock bug where the trig keys and joystick kept using the MIDI channel of the previous GLOBAL after another one was selected
+- Fixed MIDI ECHO set to OFF still passing on controllers, program changes and pitch bend, and silencing the trig keys on MIDI OUT with KEYBOARD set to INT+OUT
+- Fixed stock bug where trig keys ignored BASE CHANNEL and CHANNEL SPAN on MIDI OUT with KEYBOARD set to INT+OUT, and were silent on tracks whose channel would pass 16
+- Fixed stock bug where notes kept sounding if a trig key was released in a different mode from the one it was pressed in
+- Fixed stock bug where notes held during an All Notes Off message (CC 123) were silent the next time they were played, and then hung
+- Fixed notes left hanging on MIDI OUT, and held keys sounding on after their release, when changing to a pattern with another kit
+- Fixed notes left hanging on MIDI OUT when a key was held while the track's transpose changed
+- Fixed the display not following when a track is selected over MIDI, and the track being selected on the wrong side (synth or MIDI) in some cases
+
+#### SYSEX
+
+- Requests for a SONG now also return its PRG OVERRIDE values
+- A pattern or GLOBAL received from stock firmware now starts with default values for everything this firmware adds (conditions, track lengths, microtiming etc.), instead of keeping those of the slot it is stored in
+- SYSEX RECV > VERF now also checks the data added by this firmware
+- Added a request for the panel LEDs: `F0 00 20 3C 03 00 64 02 F7` returns `F0 00 20 3C 03 00 64 02 <18 packed bytes> F7`, in the same 7-bit encoding as the screenshot request. It decodes to the number 14, followed by 14 bytes of LED state. `F0 00 20 3C 03 00 64 03 F7` returns both the screen and the LEDs
+- Fixed stock bug where dumps requested during playback were cut off by notes, or made the sequencer stumble. Very large patterns can still be cut off
+- Fixed dumps received outside of SYSEX RECV being stored in a slot chosen there earlier, or ignored after VERF had been selected
+- Fixed SYSEX RECV > SPEC giving patterns the conditions, lengths and microtiming of their neighbour after a damaged message
+- Fixed a crash when pressing YES on SYSEX SEND while a dump was already being sent
+- Fixed stock bug where damaged dumps could overwrite other data
+- Fixed stock bug where kits containing an unknown machine caused crashes. Tracks with an unknown machine are now set to GND
+
+#### OTHER
+
+- The start-up menu can now be opened without switching off. While stopped, hold FUNC + KIT + BANK GROUP + PARAM PAGE UP + PARAM PAGE DOWN. It contains TESTMODE, EMPTY RESET, FACTORY RESET, SOFT RESET, MIDI UPGRADE and SEND UPGRADE. The same keys leave MIDI UPGRADE and SEND UPGRADE again
+- Improved the speed of the display, especially with windows and menus open
+- Fixed crashes during playback on units without a +Drive
+- Fixed stock bug where the Monomachine froze when more MIDI was sent than MIDI OUT could take
+- Fixed stock bug where very demanding patterns at high tempos could cause crashes or lost button presses, and pressing STOP in a pattern with many parameter locks could cause a crash
+- Further optimisations to RAM usage, sequencer processing, the ARP panel and menus, and several fixes for rare crashes
+
+#### UPDATING FROM 26B09
+
+- Track swapping in EDIT KIT no longer moves sequences or changes SONGs. To move a track together with its sequence in the current pattern, hold TRACK, then FUNC, and press UP / DOWN. This only changes the current pattern, so other patterns that use the same kit will play with the swapped sounds. The kit isn't saved automatically
+
 ## 26B09 beta
 
 ### Changelog
@@ -157,7 +348,7 @@
 
 - Split TRACK in WRAP AFTER and CHAIN AFTER into SHORTEST and LONGEST. These follow the shortest or longest track's effective length, taking its speed into account. PTTRN SETUP shows the followed track and its length
 - Added LONG/SHORT MODE to GLOBAL > SEQ > PATTERN SETUP, with options ALL TRKS, IGNORE MUTED, IGNORE MIDI and IGNORE BOTH. These determine which tracks SHORTEST and LONGEST consider
-- Added new SCALE options to the TRANSPOSE menu: MHA, MME, DOR, PHR, LYD, MIX, LOC and EDO
+- Added new SCALE options to the TRANSPOSE menu: MHA, MME, DOR, PHR, LYD, MIX, LOC and EDO ([#63](../../discussions/63))
   - When EDO is selected, KEY becomes TET, with divisions of 5, 7, 8, 9, 11, 13, 17, 19, 22, 23, 24 and 31
   - EDO tuning applies to internal synth tracks; MIDI tracks retain ordinary MIDI notes
 - Fixed changing TRACK CONDITION removing explicit trig conditions that temporarily match the track default
