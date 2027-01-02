@@ -8,6 +8,10 @@
 
 3. **SONG slots 13-24 have been removed to make room for extended data.** If you have anything on those slots, back them up first, or move them to slots 1-12. Any SONG data remaining in slots 13-24 **will become corrupted on boot**. Snapshot data stored on the +DRIVE is preserved, as long as you don't overwrite it while the custom firmware is installed.
 
+## SUPPORTED MODELS
+
+Only the **Monomachine MKII with +Drive** is supported.
+
 ## BUG REPORTS
 
 If you find a bug, please [open an issue](../../issues/new?template=bug_report.md) for it. Make sure to mention which firmware version you are using. It would also be great to provide steps to reproduce the issue, if known.
